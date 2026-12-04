@@ -14,6 +14,20 @@ DEFAULT_HAND_MODEL_PATH = (
 # Đường dẫn mặc định tới tập dữ liệu cử chỉ CSV neo theo thư mục gốc dự án
 DEFAULT_DATASET_PATH = Path(__file__).resolve().parents[2] / "data" / "gestures.csv"
 
+# Đường dẫn mặc định lưu mô hình phân loại cử chỉ, metadata nhãn và báo cáo đánh giá
+DEFAULT_GESTURE_MODEL_PATH = (
+    Path(__file__).resolve().parents[2] / "models" / "gesture_classifier.joblib"
+)
+DEFAULT_GESTURE_LABELS_PATH = (
+    Path(__file__).resolve().parents[2] / "models" / "gesture_labels.json"
+)
+DEFAULT_CONFUSION_MATRIX_PATH = (
+    Path(__file__).resolve().parents[2] / "models" / "confusion_matrix.png"
+)
+DEFAULT_EVALUATION_REPORT_PATH = (
+    Path(__file__).resolve().parents[2] / "models" / "evaluation_report.txt"
+)
+
 
 # Cấu hình mặc định cho cửa sổ ứng dụng, luồng camera và nhận diện bàn tay
 @dataclass(frozen=True)

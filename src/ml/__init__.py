@@ -13,6 +13,19 @@ from src.ml.features import (
     GESTURE_LABELS,
     extract_landmark_features,
 )
+from src.ml.training import (
+    MODEL_NAMES,
+    ModelEvaluation,
+    TrainingSummary,
+    build_candidate_models,
+    format_comparison_table,
+    load_trained_model,
+    save_confusion_matrix_image,
+    save_evaluation_report,
+    save_trained_model,
+    train_and_evaluate_models,
+    validate_dataset_for_training,
+)
 
 __all__ = [
     "CSV_HEADER",
@@ -20,9 +33,20 @@ __all__ = [
     "FEATURE_VECTOR_SIZE",
     "GESTURE_LABELS",
     "GestureDataset",
+    "MODEL_NAMES",
+    "ModelEvaluation",
+    "TrainingSummary",
     "append_sample",
+    "build_candidate_models",
     "count_samples_by_label",
     "extract_landmark_features",
+    "format_comparison_table",
     "load_dataset",
+    "load_trained_model",
+    "save_confusion_matrix_image",
+    "save_evaluation_report",
+    "save_trained_model",
     "select_primary_detection",
+    "train_and_evaluate_models",
+    "validate_dataset_for_training",
 ]
