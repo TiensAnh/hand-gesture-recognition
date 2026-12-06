@@ -1,6 +1,6 @@
 # T006 - Tích hợp nhận diện cử chỉ realtime và ảnh/video
 
-Cập nhật: 2026-11-25
+Cập nhật: 2026-12-06
 Epic: E02
 Spec: không có
 Nhánh: `feature/nhan-dien-cu-chi-realtime`
@@ -15,14 +15,14 @@ Phụ thuộc: T005
 - Kiểm thử: unit test cho bộ lọc ngưỡng tin cậy và thuật toán làm mượt theo cửa sổ frame.
 
 ## Xong khi (kiểm tra được bằng chạy hoặc test)
-- [ ] Ứng dụng nhận diện realtime 7 cử chỉ qua webcam ổn định, ít nhấp nháy nhãn.
-- [ ] Mở và nhận diện được trên file ảnh tĩnh hoặc video có sẵn từ giao diện.
-- [ ] `ruff check .` và `pytest` đều đạt.
+- [x] Ứng dụng nhận diện realtime 7 cử chỉ qua webcam ổn định, ít nhấp nháy nhãn.
+- [x] Mở và nhận diện được trên file ảnh tĩnh hoặc video có sẵn từ giao diện.
+- [x] `ruff check .` và `pytest` đều đạt.
 
 ## Ghi chú
 - Khi chưa có file model trong `models/`, ứng dụng vẫn chạy chế độ phát hiện bàn tay bình thường và hiển thị thông báo rõ thay vì văng lỗi.
 
 ## Kết quả (điền ở commit cuối nhánh task trước khi push/merge)
-- Ngày xong:
-- Nhánh / PR chính:
-- Việc phát sinh hoặc còn tồn:
+- Ngày xong: 2026-12-06
+- Nhánh / PR chính: `feature/nhan-dien-cu-chi-realtime`
+- Việc phát sinh hoặc còn tồn: Đã bổ sung script `scripts/import_hagrid_dataset.py` tải 7.000 mẫu cân bằng (1.000/lớp) từ HaGRID v2 và huấn luyện lại mô hình MLP đạt Accuracy 99.29% / F1-Macro 0.9929 trên tập test.

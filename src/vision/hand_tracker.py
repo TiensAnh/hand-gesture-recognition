@@ -215,6 +215,41 @@ def draw_hand_landmarks(
     return annotated
 
 
+# Vẽ nhãn cử chỉ và độ tin cậy bằng ký tự ASCII lên góc trên trái khung hình
+def draw_gesture_label(
+    frame_bgr: np.ndarray,
+    gesture_label: str | None,
+    confidence: float | None = None,
+) -> np.ndarray:
+    annotated = frame_bgr.copy()
+    height, width = annotated.shape[:2]
+    if width <= 0 or height <= 0:
+        return annotated
+
+    if gesture_label is None:
+        text = "Gesture: Unknown"
+        text_color = (180, 180, 180)
+    elif confidence is not None:
+        percent = int(round(confidence * 100.0))
+        text = f"Gesture: {gesture_label} ({percent}%)"
+        text_color = (0, 230, 255)
+    else:
+        text = f"Gesture: {gesture_label}"
+        text_color = (0, 230, 255)
+
+    cv2.putText(
+        annotated,
+        text,
+        (12, 58),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.75,
+        text_color,
+        2,
+        cv2.LINE_AA,
+    )
+    return annotated
+
+
 # Lớp bọc MediaPipe HandLandmarker ở chế độ VIDEO để trích xuất bàn tay theo thời gian thực
 class HandTracker:
     # Nạp file model từ bộ nhớ đệm và khởi tạo HandLandmarker

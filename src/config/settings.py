@@ -40,6 +40,10 @@ class AppConfig:
     frame_height: int = 480
     refresh_interval_ms: int = 15
     hand_model_path: Path = DEFAULT_HAND_MODEL_PATH
+    gesture_model_path: Path = DEFAULT_GESTURE_MODEL_PATH
+    gesture_labels_path: Path = DEFAULT_GESTURE_LABELS_PATH
+    gesture_confidence_threshold: float = 0.6
+    gesture_smoothing_window: int = 5
     max_num_hands: int = 2
     min_hand_detection_confidence: float = 0.5
     min_hand_presence_confidence: float = 0.5
