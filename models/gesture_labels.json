@@ -11,21 +11,21 @@
   ],
   "feature_size": 42,
   "metrics": {
-    "accuracy": 0.972789,
-    "precision_macro": 0.971282,
-    "recall_macro": 0.982696,
-    "f1_macro": 0.976567
+    "accuracy": 0.992857,
+    "precision_macro": 0.992882,
+    "recall_macro": 0.992857,
+    "f1_macro": 0.992857
   },
-  "trained_at": "2026-12-04T11:49:00.278052+00:00",
-  "train_count": 1173,
-  "test_count": 294,
+  "trained_at": "2026-12-06T02:57:53.385743+00:00",
+  "train_count": 5600,
+  "test_count": 1400,
   "class_counts": {
-    "fist": 110,
-    "open_palm": 86,
-    "point": 120,
-    "peace": 150,
-    "ok": 283,
-    "thumbs_up": 355,
-    "rock": 363
+    "fist": 1000,
+    "open_palm": 1000,
+    "point": 1000,
+    "peace": 1000,
+    "ok": 1000,
+    "thumbs_up": 1000,
+    "rock": 1000
   }
 }

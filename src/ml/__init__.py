@@ -13,6 +13,15 @@ from src.ml.features import (
     GESTURE_LABELS,
     extract_landmark_features,
 )
+from src.ml.predictor import (
+    DEFAULT_CONFIDENCE_THRESHOLD,
+    DEFAULT_SMOOTHING_WINDOW,
+    GESTURE_DISPLAY_NAMES,
+    GestureClassifier,
+    GesturePrediction,
+    GestureSmoother,
+    format_gesture_label,
+)
 from src.ml.training import (
     MODEL_NAMES,
     ModelEvaluation,
@@ -30,9 +39,15 @@ from src.ml.training import (
 __all__ = [
     "CSV_HEADER",
     "CollectionController",
+    "DEFAULT_CONFIDENCE_THRESHOLD",
+    "DEFAULT_SMOOTHING_WINDOW",
     "FEATURE_VECTOR_SIZE",
+    "GESTURE_DISPLAY_NAMES",
     "GESTURE_LABELS",
+    "GestureClassifier",
     "GestureDataset",
+    "GesturePrediction",
+    "GestureSmoother",
     "MODEL_NAMES",
     "ModelEvaluation",
     "TrainingSummary",
@@ -41,6 +56,7 @@ __all__ = [
     "count_samples_by_label",
     "extract_landmark_features",
     "format_comparison_table",
+    "format_gesture_label",
     "load_dataset",
     "load_trained_model",
     "save_confusion_matrix_image",

@@ -1,27 +1,27 @@
 === BÁO CÁO HUẤN LUYỆN VÀ ĐÁNH GIÁ MÔ HÌNH CỬ CHỈ ===
-Tổng mẫu train: 1173 | Tổng mẫu test: 294
-Phân bố lớp: {"fist": 110, "open_palm": 86, "point": 120, "peace": 150, "ok": 283, "thumbs_up": 355, "rock": 363}
+Tổng mẫu train: 5600 | Tổng mẫu test: 1400
+Phân bố lớp: {"fist": 1000, "open_palm": 1000, "point": 1000, "peace": 1000, "ok": 1000, "thumbs_up": 1000, "rock": 1000}
 
 --- Bảng so sánh các mô hình ---
 Model      |   Accuracy |  Precision |     Recall |   F1-Macro
 --------------------------------------------------------------
-MLP        |     0.9728 |     0.9713 |     0.9827 |     0.9766
-SVM        |     0.9728 |     0.9722 |     0.9799 |     0.9755
-KNN        |     0.9558 |     0.9545 |     0.9690 |     0.9603
+MLP        |     0.9929 |     0.9929 |     0.9929 |     0.9929
+SVM        |     0.9921 |     0.9922 |     0.9921 |     0.9921
+KNN        |     0.9921 |     0.9922 |     0.9921 |     0.9921
 
-Mô hình tốt nhất: MLP (F1-Macro=0.9766, Accuracy=0.9728)
+Mô hình tốt nhất: MLP (F1-Macro=0.9929, Accuracy=0.9929)
 
 --- Classification Report (MLP) ---
               precision    recall  f1-score   support
 
-        fist     1.0000    1.0000    1.0000        22
-   open_palm     0.9444    1.0000    0.9714        17
-       point     0.9600    1.0000    0.9796        24
-       peace     0.9677    1.0000    0.9836        30
-          ok     0.9818    0.9474    0.9643        57
-   thumbs_up     0.9595    1.0000    0.9793        71
-        rock     0.9855    0.9315    0.9577        73
+        fist     0.9899    0.9800    0.9849       200
+   open_palm     1.0000    1.0000    1.0000       200
+       point     0.9801    0.9850    0.9825       200
+       peace     0.9851    0.9950    0.9900       200
+          ok     1.0000    1.0000    1.0000       200
+   thumbs_up     0.9950    1.0000    0.9975       200
+        rock     1.0000    0.9900    0.9950       200
 
-    accuracy                         0.9728       294
-   macro avg     0.9713    0.9827    0.9766       294
-weighted avg     0.9733    0.9728    0.9726       294
+    accuracy                         0.9929      1400
+   macro avg     0.9929    0.9929    0.9929      1400
+weighted avg     0.9929    0.9929    0.9929      1400
