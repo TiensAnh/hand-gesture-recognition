@@ -2,6 +2,7 @@
 
 import threading
 import tkinter as tk
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog
 from typing import Any
@@ -13,6 +14,8 @@ from PIL import Image
 
 from src.capture.camera import CameraManager
 from src.config.settings import AppConfig, parse_camera_source
+from src.control.config import format_action_name
+from src.control.controller import ControlDecision, GestureControlController
 from src.ml.collector import select_primary_detection
 from src.ml.predictor import (
     GestureClassifier,
@@ -48,9 +51,75 @@ def load_image_bgr(file_path: str | Path) -> np.ndarray | None:
     return decoded
 
 
+# Độ dài tối đa của chuỗi thông báo điều khiển để tránh kéo giãn cửa sổ vượt 760px
+MAX_CONTROL_MESSAGE_LENGTH = 72
+
+
+# Rút gọn thông báo dài để hiển thị gọn gàng trong thanh thông tin
+def _truncate_control_message(message: str, max_length: int = MAX_CONTROL_MESSAGE_LENGTH) -> str:
+    cleaned = " ".join(message.split())
+    if len(cleaned) <= max_length:
+        return cleaned
+    return cleaned[: max_length - 3].rstrip() + "..."
+
+
+# Tạo bản tóm tắt ngắn kèm mốc giờ HH:MM:SS cho hành động vừa kích hoạt hoặc vừa gặp lỗi
+def build_control_event_summary(
+    decision: ControlDecision,
+    timestamp_text: str,
+) -> str | None:
+    if decision.status == "triggered":
+        action_name = format_action_name(decision.action)
+        return f"{action_name} ({timestamp_text})"
+    if decision.status == "error":
+        action_name = format_action_name(decision.action)
+        return f"Lỗi {action_name} ({timestamp_text})"
+    return None
+
+
+# Định dạng dòng log điều khiển bền vững, giữ hành động/lỗi gần nhất qua cooldown và idle
+def format_control_log_text(
+    decision: ControlDecision,
+    last_event: str | None = None,
+) -> str:
+    if decision.status == "triggered":
+        if last_event:
+            return _truncate_control_message(f"Điều khiển: Đã thực thi {last_event}")
+        return _truncate_control_message(f"Điều khiển: {decision.message}")
+
+    if decision.status == "error":
+        if last_event:
+            return _truncate_control_message(f"Điều khiển: {last_event}")
+        return _truncate_control_message(f"Điều khiển: {decision.message}")
+
+    if decision.status == "cooldown":
+        if last_event:
+            raw_text = (
+                f"Điều khiển: Hồi chiêu {decision.remaining_cooldown:.1f}s "
+                f"| Gần nhất: {last_event}"
+            )
+            return _truncate_control_message(raw_text)
+        return _truncate_control_message(f"Điều khiển: {decision.message}")
+
+    if decision.status == "idle":
+        if last_event:
+            return _truncate_control_message(f"Điều khiển: Sẵn sàng | Gần nhất: {last_event}")
+        return _truncate_control_message(f"Điều khiển: {decision.message}")
+
+    if decision.status == "unmapped":
+        if last_event:
+            raw_text = (
+                f"Điều khiển: Chưa gán '{decision.gesture}' | Gần nhất: {last_event}"
+            )
+            return _truncate_control_message(raw_text)
+        return _truncate_control_message(f"Điều khiển: {decision.message}")
+
+    return _truncate_control_message(f"Điều khiển: {decision.message}")
+
+
 # Ứng dụng Desktop hiển thị luồng video/ảnh, tiền xử lý, bàn tay và nhận diện 7 cử chỉ
 class HandGestureApp(ctk.CTk):
-    # Khởi tạo cửa sổ chính, camera, bộ nhận diện bàn tay, mô hình cử chỉ và giao diện
+    # Khởi tạo cửa sổ chính, camera, bộ nhận diện bàn tay, mô hình cử chỉ và điều khiển
     def __init__(
         self,
         config: AppConfig | None = None,
@@ -59,6 +128,8 @@ class HandGestureApp(ctk.CTk):
         tracker_error: str | None = None,
         gesture_classifier: GestureClassifier | None = None,
         classifier_error: str | None = None,
+        control_controller: GestureControlController | None = None,
+        control_error: str | None = None,
     ) -> None:
         super().__init__()
 
@@ -75,6 +146,9 @@ class HandGestureApp(ctk.CTk):
         self._tracker_error = tracker_error
         self._gesture_classifier = gesture_classifier
         self._classifier_error = classifier_error
+        self._control_controller = control_controller
+        self._control_error = control_error
+        self._last_control_event: str | None = None
         self._gesture_smoother = GestureSmoother(
             window_size=self._config.gesture_smoothing_window
         )
@@ -91,10 +165,11 @@ class HandGestureApp(ctk.CTk):
         self._is_closing = False
         self._connect_request_id = 0
 
-        # Các biến trạng thái điều khiển tùy chọn tiền xử lý OpenCV realtime
+        # Các biến trạng thái điều khiển tùy chọn tiền xử lý và công tắc điều khiển máy tính
         self._flip_var = tk.BooleanVar(value=True)
         self._blur_var = tk.BooleanVar(value=False)
         self._clahe_var = tk.BooleanVar(value=False)
+        self._control_enabled_var = tk.BooleanVar(value=False)
 
         self._configure_window()
         self._build_layout()
@@ -103,7 +178,7 @@ class HandGestureApp(ctk.CTk):
     def _configure_window(self) -> None:
         self.title(self._config.window_title)
         self.geometry(f"{self._config.window_width}x{self._config.window_height}")
-        self.minsize(760, 600)
+        self.minsize(760, 640)
         self.protocol("WM_DELETE_WINDOW", self._handle_close)
 
     # Dựng bố cục điều khiển nguồn, tiền xử lý, khung hiển thị, thông tin bàn tay và cử chỉ
@@ -219,11 +294,11 @@ class HandGestureApp(ctk.CTk):
             text=self._get_idle_gesture_text(),
             anchor="w",
         )
-        self._gesture_label.grid(row=1, column=0, padx=(12, 8), pady=(2, 8), sticky="ew")
+        self._gesture_label.grid(row=1, column=0, padx=(12, 8), pady=2, sticky="ew")
 
         self._confidence_bar = ctk.CTkProgressBar(info_frame, width=150)
         self._confidence_bar.set(0.0)
-        self._confidence_bar.grid(row=1, column=1, padx=(8, 6), pady=(2, 8), sticky="e")
+        self._confidence_bar.grid(row=1, column=1, padx=(8, 6), pady=2, sticky="e")
 
         self._confidence_value_label = ctk.CTkLabel(
             info_frame,
@@ -231,7 +306,31 @@ class HandGestureApp(ctk.CTk):
             width=54,
             anchor="e",
         )
-        self._confidence_value_label.grid(row=1, column=2, padx=(0, 12), pady=(2, 8), sticky="e")
+        self._confidence_value_label.grid(row=1, column=2, padx=(0, 12), pady=2, sticky="e")
+
+        self._control_log_label = ctk.CTkLabel(
+            info_frame,
+            text=self._get_idle_control_text(),
+            anchor="w",
+        )
+        self._control_log_label.grid(row=2, column=0, padx=(12, 8), pady=(2, 8), sticky="ew")
+
+        self._control_switch = ctk.CTkSwitch(
+            info_frame,
+            text="Điều khiển máy tính",
+            variable=self._control_enabled_var,
+            command=self._handle_toggle_control,
+        )
+        self._control_switch.grid(
+            row=2,
+            column=1,
+            columnspan=2,
+            padx=(8, 12),
+            pady=(2, 8),
+            sticky="e",
+        )
+        if not self._can_enable_control():
+            self._control_switch.configure(state="disabled")
 
         # Thanh trạng thái kết nối và nguồn đầu vào phía dưới
         self._status_label = ctk.CTkLabel(
@@ -256,6 +355,57 @@ class HandGestureApp(ctk.CTk):
         if self._gesture_classifier is None:
             return "Cử chỉ: Chưa có mô hình phân loại"
         return "Cử chỉ: Chưa nhận diện"
+
+    # Kiểm tra ứng dụng có đủ cả 3 thành phần cần thiết để bật điều khiển máy tính không
+    def _can_enable_control(self) -> bool:
+        return (
+            self._control_controller is not None
+            and self._gesture_classifier is not None
+            and self._hand_tracker is not None
+        )
+
+    # Tạo chuỗi trạng thái mặc định cho vùng điều khiển máy tính bằng cử chỉ
+    def _get_idle_control_text(self) -> str:
+        if self._control_error:
+            return _truncate_control_message(f"Điều khiển: {self._control_error}")
+        if self._control_controller is None:
+            return "Điều khiển: Tắt (chưa cấu hình điều khiển)"
+        if self._hand_tracker is None:
+            return "Điều khiển: Tắt (thiếu model nhận diện bàn tay)"
+        if self._gesture_classifier is None:
+            return "Điều khiển: Tắt (thiếu mô hình phân loại cử chỉ)"
+
+        if bool(self._control_enabled_var.get()):
+            if self._active_mode in ("image", "video"):
+                return "Điều khiển: Tạm ngưng khi xem ảnh/video"
+            if self._active_mode == "webcam":
+                return "Điều khiển: Đang bật — chờ cử chỉ ổn định"
+            return "Điều khiển: Đang bật (chờ bật webcam)"
+
+        return "Điều khiển: Đang tắt"
+
+    # Định dạng thông báo từ kết quả quyết định của bộ điều khiển, giữ log sự kiện gần nhất
+    def _format_control_decision(self, decision: ControlDecision) -> str:
+        event_summary = build_control_event_summary(
+            decision,
+            datetime.now().strftime("%H:%M:%S"),
+        )
+        if event_summary is not None:
+            self._last_control_event = event_summary
+        return format_control_log_text(decision, self._last_control_event)
+
+    # Xử lý sự kiện bật/tắt công tắc điều khiển máy tính bằng cử chỉ
+    def _handle_toggle_control(self) -> None:
+        if not self._can_enable_control() or self._control_controller is None:
+            self._control_enabled_var.set(False)
+            self._control_log_label.configure(text=self._get_idle_control_text())
+            return
+
+        enabled = bool(self._control_enabled_var.get())
+        self._control_controller.set_enabled(enabled)
+        self._control_controller.reset()
+        self._last_control_event = None
+        self._control_log_label.configure(text=self._get_idle_control_text())
 
     # Tạo chuỗi mô tả ngắn gọn các bàn tay đang phát hiện (tay trái/phải và số ngón)
     def _format_hand_summary(self, detections: list[HandDetection]) -> str:
@@ -380,6 +530,9 @@ class HandGestureApp(ctk.CTk):
         self._last_frame_id = 0
         self._fps_counter.reset()
         self._gesture_smoother.reset()
+        self._last_control_event = None
+        if self._control_controller is not None:
+            self._control_controller.reset()
 
         if clear_display:
             self._clear_video_image(IDLE_PLACEHOLDER_TEXT)
@@ -387,6 +540,7 @@ class HandGestureApp(ctk.CTk):
         self._fps_label.configure(text="FPS: --")
         self._hand_info_label.configure(text=self._get_idle_hand_info_text())
         self._update_gesture_display(prediction=None, has_hand=False)
+        self._control_log_label.configure(text=self._get_idle_control_text())
         self._toggle_button.configure(text="Bật camera", state="normal")
         self._source_entry.configure(state="normal")
 
@@ -462,6 +616,10 @@ class HandGestureApp(ctk.CTk):
         self._last_frame_id = 0
         self._fps_counter.reset()
         self._gesture_smoother.reset()
+        self._last_control_event = None
+        if self._control_controller is not None:
+            self._control_controller.reset()
+        self._control_log_label.configure(text=self._get_idle_control_text())
         self._toggle_button.configure(text="Tắt camera", state="normal")
         self._schedule_next_frame(self._config.refresh_interval_ms, self._update_camera_frame)
 
@@ -635,6 +793,29 @@ class HandGestureApp(ctk.CTk):
             has_hand=primary_detection is not None,
         )
 
+        # Chỉ kích hoạt bộ điều khiển khi đang chạy webcam, luôn gọi để reset hold khi mất tay/lỗi
+        if self._control_controller is not None:
+            if not self._can_enable_control():
+                self._control_log_label.configure(text=self._get_idle_control_text())
+            elif self._active_mode == "webcam":
+                if runtime_error is not None:
+                    decision = self._control_controller.process_prediction(
+                        prediction=None,
+                        has_hand=False,
+                    )
+                else:
+                    decision = self._control_controller.process_prediction(
+                        prediction=final_prediction,
+                        has_hand=primary_detection is not None,
+                    )
+                self._control_log_label.configure(
+                    text=self._format_control_decision(decision)
+                )
+            elif bool(self._control_enabled_var.get()):
+                self._control_log_label.configure(
+                    text="Điều khiển: Tạm ngưng khi xem ảnh/video"
+                )
+
     # Đọc khung hình mới nhất từ webcam và cập nhật giao diện
     def _update_camera_frame(self) -> None:
         self._after_job_id = None
@@ -708,6 +889,9 @@ class HandGestureApp(ctk.CTk):
                 self._video_capture = None
             if self._hand_tracker is not None:
                 self._hand_tracker.close()
+            if self._control_controller is not None:
+                self._control_controller.set_enabled(False)
+                self._control_controller.reset()
             self._current_image = None
             self._current_image_bgr = None
         finally:

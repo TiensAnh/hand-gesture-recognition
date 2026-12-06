@@ -1,0 +1,13 @@
+{
+  "hold_seconds": 0.6,
+  "cooldown_seconds": 1.5,
+  "actions": {
+    "thumbs_up": "volume_up",
+    "fist": "volume_down",
+    "ok": "volume_mute",
+    "open_palm": "media_play_pause",
+    "peace": "next_slide",
+    "point": "prev_slide",
+    "rock": "media_next"
+  }
+}
