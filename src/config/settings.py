@@ -28,6 +28,11 @@ DEFAULT_EVALUATION_REPORT_PATH = (
     Path(__file__).resolve().parents[2] / "models" / "evaluation_report.txt"
 )
 
+# Đường dẫn mặc định tới file cấu hình ánh xạ cử chỉ sang hành động điều khiển
+DEFAULT_CONTROL_CONFIG_PATH = (
+    Path(__file__).resolve().parents[2] / "config" / "gesture_actions.json"
+)
+
 
 # Cấu hình mặc định cho cửa sổ ứng dụng, luồng camera và nhận diện bàn tay
 @dataclass(frozen=True)
@@ -42,6 +47,7 @@ class AppConfig:
     hand_model_path: Path = DEFAULT_HAND_MODEL_PATH
     gesture_model_path: Path = DEFAULT_GESTURE_MODEL_PATH
     gesture_labels_path: Path = DEFAULT_GESTURE_LABELS_PATH
+    control_config_path: Path = DEFAULT_CONTROL_CONFIG_PATH
     gesture_confidence_threshold: float = 0.6
     gesture_smoothing_window: int = 5
     max_num_hands: int = 2

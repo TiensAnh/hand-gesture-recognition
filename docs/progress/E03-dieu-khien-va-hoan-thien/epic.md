@@ -1,6 +1,6 @@
 # E03 - Điều khiển bằng cử chỉ & Hoàn thiện
 
-Cập nhật: 2026-11-25
+Cập nhật: 2026-12-06
 Spec: không có
 Ưu tiên: P2
 
@@ -14,7 +14,7 @@ Spec: không có
 ## Danh sách task (theo thứ tự làm)
 Ký hiệu: `[ ]` chưa làm | `[~]` đang làm | `[x]` xong | `[!]` vướng | `[-]` bỏ
 
-- [ ] T007 - Chế độ điều khiển thực tế bằng cử chỉ — `feature/dieu-khien-cu-chi`
+- [x] T007 - Chế độ điều khiển thực tế bằng cử chỉ — `feature/dieu-khien-cu-chi`
 - [ ] T008 - Tài liệu hướng dẫn sử dụng và kiểm thử tổng thể — `docs/tai-lieu-su-dung`
 
 ## Vướng mắc / chờ quyết định
